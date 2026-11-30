@@ -15,9 +15,33 @@
 #include <tuple>
 #include <string>
 #include <array>
+#include "ns3/spectrum-transmit-filter.h"
 
 using namespace ns3;
 using namespace ns3::lrwpan;
+
+// Speed-up: the channel copies every packet to every UAV. BLE channels here are 5 MHz apart and a packet's
+// PSD covers only +/-2 MHz, so a receiver tuned to another channel sees exactly 0 W of it in band.
+// Skip those deliveries (no copy, no path loss, no interference bookkeeping). --sameChannelOnly=false restores
+// the full delivery (used to check that results are identical).
+bool g_sameChannelOnly = true;
+class SameChannelFilter : public SpectrumTransmitFilter
+{
+  public:
+    static TypeId GetTypeId()
+    {
+        static TypeId tid = TypeId("SameChannelFilter").SetParent<SpectrumTransmitFilter>().AddConstructor<SameChannelFilter>();
+        return tid;
+    }
+  protected:
+    bool DoFilter(Ptr<const SpectrumSignalParameters> params, Ptr<const SpectrumPhy> receiverPhy) override
+    {
+        Ptr<const LrWpanPhy> rx = DynamicCast<const LrWpanPhy>(receiverPhy);
+        Ptr<const LrWpanPhy> tx = DynamicCast<const LrWpanPhy>(params->txPhy);
+        return rx && tx && rx->GetCurrentChannelNum() != tx->GetCurrentChannelNum();
+    }
+    int64_t DoAssignStreams(int64_t) override { return 0; }
+};
 
 std::ofstream g_runLogFile;
 std::streambuf* g_originalCoutBuffer = nullptr;
@@ -2300,6 +2324,7 @@ int main(int argc, char *argv[]) {
     cmd.AddValue("p2ExtraRx", "Phase 2: listen to this many extra neighbours beyond the 5 strongest (default 3)", g_p2ExtraRx);
     cmd.AddValue("p2Cca", "Phase 2 legacy CCA before TX (default false: BLE has no CCA)", g_p2Cca);
     cmd.AddValue("slotGuardBandUs", "Phase 2 slot end guard band in microseconds reserved for switching to RX (default 50.0 us)", g_slotGuardBandUs);
+    cmd.AddValue("sameChannelOnly", "Speed-up: deliver packets only to UAVs tuned to the same channel (exact: no cross-channel power)", g_sameChannelOnly);
     cmd.AddValue("numNodes", "Number of UAV nodes in swarm (e.g., 50, 100)", numNodes);
     cmd.AddValue("nodeSpeed", "Speed of UAVs in m/s (default 10.0 m/s, 0 for static hover)", nodeSpeed);
     cmd.AddValue("spaceSize", "Side length of 3D box (X and Y) in meters", g_spaceSize);
@@ -2394,6 +2419,7 @@ int main(int argc, char *argv[]) {
     Ptr<ConstantSpeedPropagationDelayModel> delayModel = CreateObject<ConstantSpeedPropagationDelayModel>();
     channel->AddPropagationLossModel(propModel);
     channel->SetPropagationDelayModel(delayModel);
+    if (g_sameChannelOnly) channel->AddSpectrumTransmitFilter(CreateObject<SameChannelFilter>());
 
     LrWpanHelper lrWpanHelper;
     lrWpanHelper.SetChannel(channel);

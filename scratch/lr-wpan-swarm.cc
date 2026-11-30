@@ -26,6 +26,7 @@ NS_LOG_COMPONENT_DEFINE("LrWpanSwarm");
 
 // --- 系統常數設定 ---
 const uint32_t MINI_BEACON_SIZE = 4; 
+const uint32_t P1_ID_MASK = 0x03FF;   // 10-bit UAV ID in the P1 beacon (up to 1024 UAVs)
 const uint32_t DATA_PACKET_SIZE = 50;
 double g_p2TxPower = 4.0;  // Phase 2 TX Power in dBm (power sweep: flat 94.4-94.7 % from +3 to +8; -95 dBm sensitivity needs >= ~+3 for 50 m)
 double g_p1TxPower = 4.0;  // Phase 1 TX Power in dBm (official SSA: +7 dBm = nRF54L15 QFN48 maximum, as on the nRF54L15 DK)
@@ -859,7 +860,7 @@ private:
             m_myClaimedChannel = 0;
             g_droneClaimedSlot[m_epoch][m_id] = 0;
             g_droneClaimedChannel[m_epoch][m_id] = 0;
-            uint32_t payload = (m_id & 0x01FF);
+            uint32_t payload = (m_id & P1_ID_MASK);
             uint8_t buffer[4] = { (uint8_t)(payload & 0xFF), (uint8_t)((payload >> 8) & 0xFF), 0, 0 };
             Ptr<Packet> p = Create<Packet>(buffer, 4);
             uint64_t uid = p->GetUid();
@@ -973,12 +974,13 @@ private:
     }
 
     void SendBeaconPacket() {
-        // 位元封裝 (Bit-packing in 4 bytes): ID(9 bits: 0-511), Slot(8 bits: 0-255), Channel(4 bits: 0-15) -> Total 21 bits in 32 bits
-        uint32_t payload = (m_id & 0x01FF) | ((m_myClaimedSlot & 0x00FF) << 9) | ((m_myClaimedChannel & 0x000F) << 17);
+        // Bit-packing in 4 bytes: ID(10 bits: 0-1023), Slot(8 bits: 0-255), Channel(4 bits: 0-15) -> 22 bits in 32 bits
+        // (ID was 9 bits = 512 UAVs: above 512 UAVs IDs aliased, e.g. UAV 600 decoded as UAV 88)
+        uint32_t payload = (m_id & P1_ID_MASK) | ((m_myClaimedSlot & 0x00FF) << 10) | ((m_myClaimedChannel & 0x000F) << 18);
         if (g_p2Copies >= 2) {
-            // Two copies (<= 32 slots): ID 9 + slot 5 + ch 4 + slot2 5 + ch2 4 = 27 bits
-            payload = (m_id & 0x01FF) | ((m_myClaimedSlot & 0x1F) << 9) | ((m_myClaimedChannel & 0x0F) << 14) |
-                      ((m_myClaimedSlot2 & 0x1F) << 18) | ((m_myClaimedChannel2 & 0x0F) << 23);
+            // Two copies (<= 32 slots): ID 10 + slot 5 + ch 4 + slot2 5 + ch2 4 = 28 bits
+            payload = (m_id & P1_ID_MASK) | ((m_myClaimedSlot & 0x1F) << 10) | ((m_myClaimedChannel & 0x0F) << 15) |
+                      ((m_myClaimedSlot2 & 0x1F) << 19) | ((m_myClaimedChannel2 & 0x0F) << 24);
         }
         uint8_t buffer[4] = {
             (uint8_t)(payload & 0xFF),
@@ -1329,7 +1331,7 @@ private:
             p->CopyData(buffer, 4);
             uint32_t payload = buffer[0] | (buffer[1] << 8) | (buffer[2] << 16) | (buffer[3] << 24);
             
-            uint16_t senderId = payload & 0x01FF;
+            uint16_t senderId = payload & P1_ID_MASK;
             if (g_verifyLog) {
                 g_vP1Rx << m_epoch << "," << myId << "," << senderId << "," << p->GetUid() << "," << std::fixed << std::setprecision(3)
                         << Simulator::Now().GetNanoSeconds() / 1000.0 << "\n";
@@ -1343,14 +1345,14 @@ private:
             }
             g_p2DiscoveredInP1[m_epoch][myId].insert(senderId);
             if (g_verboseLog) std::cout << "[P1_RX] Time: " << now << "ms, Receiver: " << myId << ", Sender: " << (int)senderId << ", RSSI: " << (int)rssi << "\n";
-            uint8_t claimedSlot = (payload >> 9) & 0x00FF;
-            uint8_t claimedChannel = (payload >> 17) & 0x000F;
+            uint8_t claimedSlot = (payload >> 10) & 0x00FF;
+            uint8_t claimedChannel = (payload >> 18) & 0x000F;
             uint8_t claimedSlot2 = 255, claimedChannel2 = 0;
             if (g_p2Copies >= 2) {
-                claimedSlot = (payload >> 9) & 0x1F;
-                claimedChannel = (payload >> 14) & 0x0F;
-                claimedSlot2 = (payload >> 18) & 0x1F;
-                claimedChannel2 = (payload >> 23) & 0x0F;
+                claimedSlot = (payload >> 10) & 0x1F;
+                claimedChannel = (payload >> 15) & 0x0F;
+                claimedSlot2 = (payload >> 19) & 0x1F;
+                claimedChannel2 = (payload >> 24) & 0x0F;
             }
 
             m_monitorList.push_back({senderId, rssi, m_epoch, claimedSlot, claimedChannel, claimedSlot2, claimedChannel2});
@@ -2306,6 +2308,7 @@ int main(int argc, char *argv[]) {
     cmd.AddValue("rngRun", "RngSeedManager Run number for repeatable experiments (default: 1)", rngRun);
     cmd.AddValue("autoPush", "Auto git push results", autoPush);
     cmd.Parse(argc, argv);
+    NS_ABORT_MSG_IF(numNodes > (int)(P1_ID_MASK + 1), "P1 beacon ID field holds at most " << P1_ID_MASK + 1 << " UAVs");
 
     RngSeedManager::SetSeed(1);
     RngSeedManager::SetRun(rngRun);

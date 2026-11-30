@@ -39,7 +39,7 @@ P2 verification suite (official P1 SSA + P2: 24 x 400 us, 10 ch, 5+3 RX, 2 copie
 
 2. INDEPENDENT CROSS-CHECK OF EVERY RECEPTION (100 UAVs, 3 s, seed 1)
   swarm_2copies_3s: PASS (0 violations)
-    valid receptions 199047, rejected by payload check 0, Top-5 links 102203 (delivered 91564)
+    valid receptions 197150, rejected by payload check 0, Top-5 links 102203 (delivered 91891)
       V1 no matching TX                 : 0
       V2 TX was cut off                 : 0
       V3 receiver on another channel    : 0
@@ -47,11 +47,11 @@ P2 verification suite (official P1 SSA + P2: 24 x 400 us, 10 ch, 5+3 RX, 2 copie
       V5 SINR below lock                : 0
       V6 delivered without reception    : 0
       V7 reception not counted          : 0
-      borderline receptions (lock +-0.5 dB) : 7880
-      lost because an earlier packet locked first (no re-sync, sender skipped the channel switch): 22
+      borderline receptions (lock +-0.5 dB) : 7551
+      lost because an earlier packet locked first (no re-sync, sender skipped the channel switch): 8
       unexplained losses (tuned, idle, SINR >= lock+1 dB, nothing earlier): 0
   swarm_1copy_3s: PASS (0 violations)
-    valid receptions 122128, rejected by payload check 0, Top-5 links 102203 (delivered 88888)
+    valid receptions 119726, rejected by payload check 0, Top-5 links 102203 (delivered 89471)
       V1 no matching TX                 : 0
       V2 TX was cut off                 : 0
       V3 receiver on another channel    : 0
@@ -59,14 +59,14 @@ P2 verification suite (official P1 SSA + P2: 24 x 400 us, 10 ch, 5+3 RX, 2 copie
       V5 SINR below lock                : 0
       V6 delivered without reception    : 0
       V7 reception not counted          : 0
-      borderline receptions (lock +-0.5 dB) : 4758
-      lost because an earlier packet locked first (no re-sync, sender skipped the channel switch): 24
+      borderline receptions (lock +-0.5 dB) : 4278
+      lost because an earlier packet locked first (no re-sync, sender skipped the channel switch): 19
       unexplained losses (tuned, idle, SINR >= lock+1 dB, nothing earlier): 0
 
 3. PAYLOAD CHECK (ID + cycle + sequence + CRC-32 in every P2 packet)
-  swarm_2copies_10s: valid 710724, bad 0, stale cycle 0; P2 PRR 92.8% -> PASS
-  swarm_2copies_3s: valid 199047, bad 0, stale cycle 0; P2 PRR 89.6% -> PASS
-  swarm_1copy_3s: valid 122128, bad 0, stale cycle 0; P2 PRR 87.0% -> PASS
+  swarm_2copies_10s: valid 680827, bad 0, stale cycle 0; P2 PRR 92.2% -> PASS
+  swarm_2copies_3s: valid 197150, bad 0, stale cycle 0; P2 PRR 89.9% -> PASS
+  swarm_1copy_3s: valid 119726, bad 0, stale cycle 0; P2 PRR 87.5% -> PASS
 
 4. TIMELINE for a hand check: verify_timeline_example.txt (UAV 0, cycle 100)
 

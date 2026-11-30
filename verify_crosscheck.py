@@ -182,9 +182,9 @@ class Model:
         for s in range(nslots):
             ch = self.radio_channel(epoch, node, s)
             a = sch.get(s)
-            act = "IDLE (stay ch %d)" % ch if a is None else (f"TX ch {a[1]}" if a[0] == "TX" else f"RX ch {a[1]} -> UAV {a[2]}")
+            act = ("IDLE (radio off)" if ch is None else "IDLE (stay ch %d)" % ch) if a is None else (f"TX ch {a[1]}" if a[0] == "TX" else f"RX ch {a[1]} -> UAV {a[2]}")
             pk = []
-            for t in self.by_ch[(epoch, ch)]:
+            for t in (self.by_ch.get((epoch, ch), []) if ch is not None else []):
                 if t["slot"] != s or t["sender"] == node or (epoch, t["sender"]) not in self.pos:
                     continue
                 d = math.dist(me, self.pos[(epoch, t["sender"])])

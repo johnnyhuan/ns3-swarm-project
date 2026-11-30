@@ -148,6 +148,8 @@ if __name__ == "__main__":
     CSV_PATH = os.path.join(PROJECT_DIR, "results", f"final_runs_top{TOPK}_gap{GAP_US}_{MODEL_TAG}{SUFFIX}.csv")   # cache key = flags + seed
     os.makedirs(os.path.dirname(CSV_PATH), exist_ok=True)
     cache = {}
+    if os.path.exists(CSV_PATH) and os.path.getsize(CSV_PATH) == 0:   # left by an interrupted run
+        os.remove(CSV_PATH)
     if os.path.exists(CSV_PATH):
         with open(CSV_PATH, newline="") as f:
             for r in csv.DictReader(f):

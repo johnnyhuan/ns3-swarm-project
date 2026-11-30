@@ -44,9 +44,14 @@ def one(n):
     return n, p.returncode, p.stdout.strip().splitlines()[-2:]
 
 
+failed = []
 with ThreadPoolExecutor(max_workers=a.parallel) as ex:
     for n, rc, tail in ex.map(one, sorted(a.nodes, reverse=True)):
         print(f"{n:4d} UAVs: {'ok' if rc == 0 else 'FAILED'}  {' | '.join(tail)}", flush=True)
+        if rc != 0:
+            failed.append(n)
+if failed:   # never plot or push stale results
+    sys.exit(f"runs failed for {failed}: nothing plotted or pushed")
 
 # plot (the ns-3 venv python may lack matplotlib: fall back to the system python)
 for py in (sys.executable, "/usr/bin/python3"):

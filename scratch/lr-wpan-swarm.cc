@@ -1679,7 +1679,7 @@ private:
                 double dist = dists[i].second;
 
                 // Compute exact RF metrics for this link (Physics & Channel model)
-                double sPrxDbm = -48.6777 - 30.0 * std::log10(std::max(0.1, dist));
+                double sPrxDbm = g_p2TxPower - 46.6777 - 30.0 * std::log10(std::max(0.1, dist));  // same LogDistance model as the channel (exp 3, 46.68 dB at 1 m); was a fixed -48.68 (0 dBm TX, 2 dB off)
                 double interfLinear = 0.0;
                 int coChannelCount = 0;
                 uint8_t sSlot = nodeSlots[sender];
@@ -1691,7 +1691,7 @@ private:
                         !nodeAborts[other]) {
                         Ptr<MobilityModel> otherMob = mobs[other];
                         double otherDist = rMob->GetDistanceFrom(otherMob);
-                        double otherPrxDbm = -48.6777 - 30.0 * std::log10(std::max(0.1, otherDist));
+                        double otherPrxDbm = g_p2TxPower - 46.6777 - 30.0 * std::log10(std::max(0.1, otherDist));
                         interfLinear += std::pow(10.0, (otherPrxDbm - 30.0) / 10.0);
                         coChannelCount++;
                     }

@@ -1,15 +1,14 @@
 #!/usr/bin/env python3
 """
-RSSI and SINR distributions of the Top-7 links in P1 (SSA vs CSMA).
+RSSI and SINR distributions of the Top-7 links (P1 SSA, P1 CSMA, P2).
 
 Runs P1 SSA (final) and P1 CSMA (final), both with the final P2, with the same flags as
-run_final.py. Reads p1_exact_drop_reasons.csv, which has one
+run_final.py. Reads p1_exact_drop_reasons.csv / p2_exact_drop_reasons.csv, which have one
 row per (cycle, receiver, Top-7 neighbour within 50 m) with:
   Prx_dBm  = received signal power from the wanted sender (path loss only) -> "RSSI"
   SINR_dB  = Prx / (sum of all other transmissions overlapping the sender's packet + noise),
              noise = sensitivity - preamble lock threshold = -100 dBm
-P2 is left out: its report (p2_exact_drop_reasons.csv) computes Prx with a fixed 0 dBm TX power
-and a 48.68 dB reference loss, about 7 dB below the channel the simulation actually uses.
+P2 is the same in both runs, so it is taken from the SSA run.
 
 Outputs:
   results/sinr_dist_summary_n{N}_t{T}_s{S}.csv
@@ -103,6 +102,7 @@ with ThreadPoolExecutor(2) as ex:
 data = {
     "P1 SSA": load(os.path.join(dirs["SSA"], "p1_exact_drop_reasons.csv")),
     "P1 CSMA": load(os.path.join(dirs["CSMA"], "p1_exact_drop_reasons.csv")),
+    "P2": load(os.path.join(dirs["SSA"], "p2_exact_drop_reasons.csv")),
 }
 shutil.rmtree(run_root, ignore_errors=True)
 
@@ -150,7 +150,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-colors = {"P1 SSA": "#2a6fdb", "P1 CSMA": "#d1495b"}
+colors = {"P1 SSA": "#2a6fdb", "P1 CSMA": "#d1495b", "P2": "#2e9e5b"}
 fig, axes = plt.subplots(1, 3, figsize=(15, 4.4))
 
 # (a) RSSI histogram
@@ -204,7 +204,7 @@ axes[2].grid(alpha=0.3)
 axes[2].legend(fontsize=7)
 
 fig.suptitle(f"Top-7 links within 50 m, {a.nodes} UAVs, {a.simtime:g} s, seed {a.seed}  "
-             f"(P1 TX power: SSA +7 dBm, CSMA +5 dBm)")
+             f"(TX power: P1 SSA +7 dBm, P1 CSMA +5 dBm, P2 +5 dBm)")
 fig.tight_layout()
 fig_path = os.path.join(PROJECT_DIR, "figures", "final", f"sinr_dist_n{a.nodes}.png")
 os.makedirs(os.path.dirname(fig_path), exist_ok=True)
@@ -215,10 +215,10 @@ if a.no_push:
     sys.exit(0)
 try:
     subprocess.run(["git", "pull", "--rebase", "--autostash", "origin", "main"], cwd=PROJECT_DIR, check=True)
-    subprocess.run(["git", "add", "-f", "run_sinr_dist.py", os.path.relpath(sum_path, PROJECT_DIR),
+    subprocess.run(["git", "add", "-f", "run_sinr_dist.py", "scratch/lr-wpan-swarm.cc", os.path.relpath(sum_path, PROJECT_DIR),
                     os.path.relpath(hist_path, PROJECT_DIR), os.path.relpath(fig_path, PROJECT_DIR)],
                    cwd=PROJECT_DIR, check=True)
-    subprocess.run(["git", "commit", "-m", f"data: P1 RSSI / SINR distributions of Top-7 links, SSA vs CSMA "
+    subprocess.run(["git", "commit", "-m", f"fix(report): P2 Prx uses the channel model; RSSI / SINR distributions of Top-7 links, P1 SSA vs CSMA and P2 "
                     f"({a.nodes} UAVs, {a.simtime:g} s, seed {a.seed})\n\n"
                     "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"],
                    cwd=PROJECT_DIR, check=True)
